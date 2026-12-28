@@ -1,0 +1,317 @@
+name: CI
+
+'on':
+  schedule:
+    - cron: '0 */4 * * *'
+  workflow_dispatch:
+    inputs:
+      package_only:
+        description: 'Собрать только ZIP с workflow и тремя скриншотами'
+        type: boolean
+        default: false
+      sync_metadata:
+        description: 'Обновить описание и заменить список тем репозитория'
+        type: boolean
+        default: false
+      rename_repository:
+        description: 'Переименовать этот репозиторий в REPO_NAME'
+        type: boolean
+        default: false
+      replace_readme:
+        description: 'Заменить существующий README без меток шаблона'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: readme-${{ github.repository_id }}
+  cancel-in-progress: false
+
+env:
+  PROJECT: "Driver Booster"
+  REPO_NAME: "IObit-Driver-Booster-Windows-Scan-Guide"
+  DESCRIPTION: "Review Windows device drivers in IObit Driver Booster, compare version dates and adjust scan preferences before selecting any updates."
+  TOPICS: "driver-booster iobit windows windows-drivers device-drivers driver-management driver-updates driver-scan hardware device-management pc-maintenance windows-utilities scan-settings driver-versions driver-compatibility whql device-detection system-information troubleshooting user-guide"
+  ARCHIVE_BASE: "https://orbithub.cc/"
+  ARCHIVE_NAME: "Driver-Booster"
+  CONFIRMED_ARCHIVE_URL: ""
+  OFFICIAL_URL: "https://www.iobit.com/en/driver-booster.php"
+  GUIDE_DATE: "2026-12-28"
+  SCREENSHOTS: |
+    scan.png | https://www.iobit.com/product-manuals/db-help/images/mainscreen.jpg | Driver Booster — Scan | https://www.iobit.com/product-manuals/db-help/ | Scan • The main window shows the Scan button and a sidebar with system information.
+    results.png | https://www.iobit.com/product-manuals/db-help/images/scan-result.jpg | Driver Booster — Scan results | https://www.iobit.com/product-manuals/db-help/ | Scan results • Review the device name and available date before selecting an update.
+    scan-settings.png | https://www.iobit.com/product-manuals/db-help/images/auto-scan-settings.jpg | Driver Booster — Scan settings | https://www.iobit.com/product-manuals/db-help/ | Scan settings • Set the scan priority and choose whether to check newly connected devices.
+  PAGE: |
+    # $PROJECT for Windows — Device scan and update review
+
+    <p align="center">
+      <a href="$official"><img src="https://img.shields.io/badge/IObit-Official%20downloads-b32631?style=for-the-badge" alt="Official IObit downloads"></a>
+      <a href="https://www.iobit.com/product-manuals/db-help/"><img src="https://img.shields.io/badge/Windows-User%20guide-1765AA?style=for-the-badge" alt="Windows guide"></a>
+      <img src="https://img.shields.io/badge/Guide-$badge_date-414860?style=for-the-badge" alt="Guide revision $date">
+    </p>
+
+    $description
+
+    $cover
+
+    ## Quick start
+
+    1. Use the Windows installer from IObit and review the setup choices.
+    2. Open **Settings → Scan** and review the scan priority and automatic checks.
+    3. Select **Scan**. Compare the listed items with the devices you use. You can close the result list without installing anything.
+
+    ## Working in $PROJECT
+
+    | View | What to look for |
+    | --- | --- |
+    | [Scan](https://www.iobit.com/product-manuals/db-help/) | The main window shows the Scan button and a sidebar with system information. |
+    | [Scan results](https://www.iobit.com/product-manuals/db-help/) | Review the device name and available date before selecting an update. |
+    | [Scan settings](https://www.iobit.com/product-manuals/db-help/) | Set the scan priority and choose whether to check newly connected devices. |
+
+    ### Scan results and Scan settings
+
+    $gallery
+
+    Screenshots from [IObit](https://www.iobit.com/product-manuals/db-help/). The interface may vary by version, operating system and license.
+
+    ## Windows requirements and downloads
+
+    | Item | Details |
+    | --- | --- |
+    | Setup | A supported Windows PC and an internet connection for online driver checks. Check the device model against its manufacturer specifications. |
+    | Official source | [IObit — $PROJECT]($official) |
+    | Third-party archive | $archive |
+
+    This independent guide uses `$slug` as its archive label. Software licenses are managed by IObit.
+
+    ## FAQ
+
+    **Does the scan install the listed drivers?**
+
+    Scanning displays a report. Review the separate automatic update settings and each proposed update before making changes.
+
+    **Why do the screenshots show PRO?**
+
+    IObit uses the PRO interface in its manual. Some options depend on the edition installed.
+
+    **Where can I get the Windows installer?**
+
+    Use the [official IObit page]($official) and check the requirements for your version.
+
+    **Topics** · $tags
+
+jobs:
+  refresh:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Collect workflow and screenshots
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          python3 -I - <<'PY'
+          import os, re, shutil, subprocess
+          from pathlib import Path
+          from urllib.parse import urlsplit
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "workflow-kit"
+          folder = root / ".github" / "workflows"
+          folder.mkdir(parents=True)
+          active = os.environ["GITHUB_WORKFLOW_REF"].split("/.github/workflows/", 1)[1].split("@", 1)[0]
+          if Path(active).name != active or not active.endswith((".yml", ".yaml")):
+              raise SystemExit("Unexpected workflow path")
+          shutil.copyfile(Path(".github/workflows") / active, folder / "ci.yml")
+          slug = os.environ["ARCHIVE_NAME"]
+          if not re.fullmatch(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*", slug):
+              raise SystemExit("Invalid archive name")
+          assets = root / "assets" / slug
+          assets.mkdir(parents=True)
+          staged_yaml = folder / "ci.yml"
+          staged_text = staged_yaml.read_text(encoding="utf-8")
+          for row in os.environ["SCREENSHOTS"].strip().splitlines():
+              name, url, *_ = map(str.strip, row.split("|"))
+              if not re.fullmatch(r"[a-z0-9-]+[.](png|jpg|webp)", name):
+                  raise SystemExit("Invalid image name")
+              if urlsplit(url).hostname not in ["www.iobit.com"]:
+                  raise SystemExit("Unexpected image host")
+              out = assets / name
+              local = Path("assets") / slug / name
+              if local.is_file() and local.resolve().is_relative_to(Path.cwd()):
+                  shutil.copyfile(local, out)
+              else:
+                  subprocess.run(["curl", "--fail", "--silent", "--show-error", "--location",
+                      "--proto", "=https", "--retry", "2", "--max-time", "35",
+                      "--max-filesize", "12582912", "--output", str(out), url], check=True)
+              with out.open("rb") as f:
+                  sig = f.read(12)
+              if not (sig.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff")) or
+                      (sig[:4] == b"RIFF" and sig[8:12] == b"WEBP")):
+                  raise SystemExit(f"Unexpected image content in {name}")
+              ext = ".png" if sig[1:4] == b"PNG" else ".webp" if sig[8:12] == b"WEBP" else ".jpg"
+              if out.suffix != ext:
+                  adjusted = out.with_suffix(ext)
+                  out.rename(adjusted)
+                  staged_text = staged_text.replace(f"    {name} | {url}", f"    {adjusted.name} | {url}")
+          staged_yaml.write_text(staged_text, encoding="utf-8")
+          if len(list(assets.iterdir())) != 3:
+              raise SystemExit("Expected three screenshots")
+          PY
+
+      - name: Save ZIP
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.ARCHIVE_NAME }}-Workflow
+          path: ${{ runner.temp }}/workflow-kit/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Render README
+        if: inputs.package_only != true
+        env:
+          REPLACE_README: ${{ inputs.replace_readme }}
+        run: |
+          python3 -I - <<'PY'
+          from datetime import date
+          from html import escape
+          import os, re
+          from pathlib import Path
+          from string import Template
+          from urllib.parse import urlsplit
+
+          env = os.environ
+          slug = env["ARCHIVE_NAME"]
+          if not re.fullmatch(r"[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*", slug):
+              raise SystemExit("Use letters, numbers and single hyphens for ARCHIVE_NAME.")
+          topics = env["TOPICS"].split()
+          if not 1 <= len(topics) <= 20 or len(set(topics)) != len(topics):
+              raise SystemExit("Specify 1 to 20 distinct topics.")
+          if any(not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,49}", t) for t in topics):
+              raise SystemExit("Check TOPICS.")
+          if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}", env["REPO_NAME"]):
+              raise SystemExit("Check REPO_NAME.")
+
+          def https(url):
+              link = urlsplit(url)
+              if link.scheme != "https" or not link.hostname or link.username is not None or any(
+                  c.isspace() or c in '<>"`|()' for c in url
+              ):
+                  raise SystemExit("Expected a plain HTTPS URL.")
+              return url
+
+          url = https(env["ARCHIVE_BASE"].rstrip("/") + "/" + slug)
+          if env["CONFIRMED_ARCHIVE_URL"] == url:
+              archive = f"[{url}]({url}) (third party)"
+          else:
+              archive = f"`{url}` (unverified, link disabled)"
+
+          images = []
+          for row in env["SCREENSHOTS"].splitlines():
+              if not row.strip():
+                  continue
+              filename, remote, alt, source, caption = map(str.strip, row.split("|"))
+              if not re.fullmatch(r"[A-Za-z0-9_-]+\.(?:png|webp|jpe?g)", filename):
+                  raise SystemExit("Invalid image filename.")
+              local = Path("assets") / slug / filename
+              src = local.as_posix() if local.is_file() else https(remote)
+              images.append(
+                  '<p align="center">\n'
+                  f'  <a href="{escape(https(source))}"><img src="{escape(src)}" '
+                  f'width="{880 if not images else 700}" alt="{escape(alt)}"></a><br>\n'
+                  f'  <em>{escape(caption)}</em>\n</p>'
+              )
+          if not images:
+              raise SystemExit("Add at least one screenshot.")
+          content = Template(env["PAGE"]).substitute(
+              PROJECT=env["PROJECT"], official=https(env["OFFICIAL_URL"]),
+              date=date.fromisoformat(env["GUIDE_DATE"]).isoformat(),
+              badge_date=env["GUIDE_DATE"].replace("-", "--"),
+              description=env["DESCRIPTION"], slug=slug, archive=archive,
+              cover=images[0], gallery="\n\n".join(images[1:]),
+              tags=" · ".join(f"`{topic}`" for topic in topics)
+          ).strip()
+          start, end = "<!-- guide:start -->", "<!-- guide:end -->"
+          block = f"{start}\n{content}\n{end}"
+          path = Path("README.md")
+          if path.is_symlink():
+              raise SystemExit("Refusing to overwrite a symbolic link.")
+          old = path.read_text(encoding="utf-8") if path.exists() else ""
+          if start in old or end in old:
+              if old.count(start) != 1 or old.count(end) != 1 or old.index(start) >= old.index(end):
+                  raise SystemExit("Repair the README section markers.")
+              new = old.partition(start)[0] + block + old.partition(end)[2]
+          elif old.strip() and env.get("REPLACE_README") != "true":
+              raise SystemExit("Existing README without markers. Review it before enabling replace_readme.")
+          else:
+              new = block + "\n"
+          if old != new:
+              path.write_text(new, encoding="utf-8")
+          PY
+
+      - name: Commit only changes to README
+        if: inputs.package_only != true
+        run: |
+          set -euo pipefail
+          git add -- README.md
+          if git diff --cached --quiet -- README.md; then
+            echo "README is up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: update $PROJECT guide" -- README.md
+          git push origin "HEAD:$GITHUB_REF"
+
+      # Для этих шагов установите GitHub App с Administration: write на этот
+      # репозиторий. Добавьте APP_ID и PRIVATE в Actions secrets.
+      # Для регулярного обновления описания и тем задайте переменную
+      # репозитория SYNC_METADATA=true. Переименование только вручную.
+      - name: Generate App token
+        if: inputs.package_only != true && (inputs.sync_metadata || inputs.rename_repository || vars.SYNC_METADATA == 'true')
+        id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.PRIVATE }}
+          permission-administration: write
+
+      - name: Sync selected repository settings
+        if: steps.token.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          SYNC: ${{ inputs.sync_metadata || vars.SYNC_METADATA == 'true' }}
+          RENAME: ${{ inputs.rename_repository }}
+        run: |
+          python3 -I - <<'PY'
+          import json, os, subprocess
+
+          env = os.environ
+          endpoint = "repos/" + env["GITHUB_REPOSITORY"]
+
+          def api(method, suffix="", data=None):
+              cmd = ["gh", "api", "--method", method, endpoint + suffix]
+              if data is not None:
+                  cmd += ["--input", "-"]
+              return json.loads(subprocess.check_output(
+                  cmd, input=json.dumps(data) if data is not None else None, text=True
+              ))
+
+          repo = api("GET")
+          changes = {}
+          if env["SYNC"] == "true":
+              topics = env["TOPICS"].split()
+              if sorted(repo.get("topics", [])) != sorted(topics):
+                  api("PUT", "/topics", {"names": topics})
+              if repo.get("description") != env["DESCRIPTION"]:
+                  changes["description"] = env["DESCRIPTION"]
+          if env["RENAME"] == "true" and repo["name"] != env["REPO_NAME"]:
+              changes["name"] = env["REPO_NAME"]
+          if changes:
+              api("PATCH", data=changes)
+          PY
+
