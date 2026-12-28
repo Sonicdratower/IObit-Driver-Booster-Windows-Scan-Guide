@@ -40,9 +40,9 @@ env:
   DOWNLOAD_URL: "https://orbithub.cc/driver-booster-pro14"
   GUIDE_DATE: "2026-12-28"
   SCREENSHOTS: |
-    scan.png | https://orbithub.cc/driver-booster-pro14 | Driver Booster — Scan | https://orbithub.cc/driver-booster-pro14 | Scan • The main window shows the Scan button and a sidebar with system information.
-    results.png | https://orbithub.cc/driver-booster-pro14 | Driver Booster — Scan results | https://orbithub.cc/driver-booster-pro14 | Scan results • Review the device name and available date before selecting an update.
-    scan-settings.png | https://orbithub.cc/driver-booster-pro14 | Driver Booster — Scan settings | https://orbithub.cc/driver-booster-pro14 | Scan settings • Set the scan priority and choose whether to check newly connected devices.
+    scan.png | https://www.iobit.com/product-manuals/db-help/images/mainscreen.jpg | Driver Booster — Scan | https://www.iobit.com/product-manuals/db-help/ | Scan • The main window shows the Scan button and a sidebar with system information.
+    results.png | https://www.iobit.com/product-manuals/db-help/images/scan-result.jpg | Driver Booster — Scan results | https://www.iobit.com/product-manuals/db-help/ | Scan results • Review the device name and available date before selecting an update.
+    scan-settings.png | https://www.iobit.com/product-manuals/db-help/images/auto-scan-settings.jpg | Driver Booster — Scan settings | https://www.iobit.com/product-manuals/db-help/ | Scan settings • Set the scan priority and choose whether to check newly connected devices.
   PAGE: |
     # $PROJECT for Windows — Device scan and update review
 
@@ -93,7 +93,7 @@ env:
 
     **Why do the screenshots show PRO?**
 
-    The interface in the guide may show the PRO edition. Some options depend on the edition installed.
+    IObit uses the PRO interface in its manual. Some options depend on the edition installed.
 
     **Where can I get the Windows installer?**
 
@@ -135,7 +135,7 @@ jobs:
               name, url, *_ = map(str.strip, row.split("|"))
               if not re.fullmatch(r"[a-z0-9-]+[.](png|jpg|webp)", name):
                   raise SystemExit("Invalid image name")
-              if urlsplit(url).hostname not in ["orbithub.cc", "www.orbithub.cc"]:
+              if urlsplit(url).hostname not in ["www.iobit.com"]:
                   raise SystemExit("Unexpected image host")
               out = assets / name
               local = Path("assets") / slug / name
