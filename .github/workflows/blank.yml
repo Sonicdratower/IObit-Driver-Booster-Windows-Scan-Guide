@@ -37,21 +37,18 @@ env:
   REPO_NAME: "IObit-Driver-Booster-Windows-Scan-Guide"
   DESCRIPTION: "Review Windows device drivers in IObit Driver Booster, compare version dates and adjust scan preferences before selecting any updates."
   TOPICS: "driver-booster iobit windows windows-drivers device-drivers driver-management driver-updates driver-scan hardware device-management pc-maintenance windows-utilities scan-settings driver-versions driver-compatibility whql device-detection system-information troubleshooting user-guide"
-  ARCHIVE_BASE: "https://orbithub.cc/"
-  ARCHIVE_NAME: "Driver-Booster"
-  CONFIRMED_ARCHIVE_URL: ""
-  OFFICIAL_URL: "https://www.iobit.com/en/driver-booster.php"
+  DOWNLOAD_URL: "https://orbithub.cc/driver-booster-pro14"
   GUIDE_DATE: "2026-12-28"
   SCREENSHOTS: |
-    scan.png | https://www.iobit.com/product-manuals/db-help/images/mainscreen.jpg | Driver Booster — Scan | https://www.iobit.com/product-manuals/db-help/ | Scan • The main window shows the Scan button and a sidebar with system information.
-    results.png | https://www.iobit.com/product-manuals/db-help/images/scan-result.jpg | Driver Booster — Scan results | https://www.iobit.com/product-manuals/db-help/ | Scan results • Review the device name and available date before selecting an update.
-    scan-settings.png | https://www.iobit.com/product-manuals/db-help/images/auto-scan-settings.jpg | Driver Booster — Scan settings | https://www.iobit.com/product-manuals/db-help/ | Scan settings • Set the scan priority and choose whether to check newly connected devices.
+    scan.png | https://orbithub.cc/driver-booster-pro14 | Driver Booster — Scan | https://orbithub.cc/driver-booster-pro14 | Scan • The main window shows the Scan button and a sidebar with system information.
+    results.png | https://orbithub.cc/driver-booster-pro14 | Driver Booster — Scan results | https://orbithub.cc/driver-booster-pro14 | Scan results • Review the device name and available date before selecting an update.
+    scan-settings.png | https://orbithub.cc/driver-booster-pro14 | Driver Booster — Scan settings | https://orbithub.cc/driver-booster-pro14 | Scan settings • Set the scan priority and choose whether to check newly connected devices.
   PAGE: |
     # $PROJECT for Windows — Device scan and update review
 
     <p align="center">
-      <a href="$official"><img src="https://img.shields.io/badge/IObit-Official%20downloads-b32631?style=for-the-badge" alt="Official IObit downloads"></a>
-      <a href="https://www.iobit.com/product-manuals/db-help/"><img src="https://img.shields.io/badge/Windows-User%20guide-1765AA?style=for-the-badge" alt="Windows guide"></a>
+      <a href="$download"><img src="https://img.shields.io/badge/Download-Driver%20Booster-b32631?style=for-the-badge" alt="Download Driver Booster"></a>
+      <a href="$download"><img src="https://img.shields.io/badge/Windows-User%20guide-1765AA?style=for-the-badge" alt="Windows guide"></a>
       <img src="https://img.shields.io/badge/Guide-$badge_date-414860?style=for-the-badge" alt="Guide revision $date">
     </p>
 
@@ -61,7 +58,7 @@ env:
 
     ## Quick start
 
-    1. Use the Windows installer from IObit and review the setup choices.
+    1. Get the Windows installer from [$PROJECT]($download) and review the setup choices.
     2. Open **Settings → Scan** and review the scan priority and automatic checks.
     3. Select **Scan**. Compare the listed items with the devices you use. You can close the result list without installing anything.
 
@@ -69,23 +66,22 @@ env:
 
     | View | What to look for |
     | --- | --- |
-    | [Scan](https://www.iobit.com/product-manuals/db-help/) | The main window shows the Scan button and a sidebar with system information. |
-    | [Scan results](https://www.iobit.com/product-manuals/db-help/) | Review the device name and available date before selecting an update. |
-    | [Scan settings](https://www.iobit.com/product-manuals/db-help/) | Set the scan priority and choose whether to check newly connected devices. |
+    | [Scan]($download) | The main window shows the Scan button and a sidebar with system information. |
+    | [Scan results]($download) | Review the device name and available date before selecting an update. |
+    | [Scan settings]($download) | Set the scan priority and choose whether to check newly connected devices. |
 
     ### Scan results and Scan settings
 
     $gallery
 
-    Screenshots from [IObit](https://www.iobit.com/product-manuals/db-help/). The interface may vary by version, operating system and license.
+    Screenshots from [$PROJECT guide]($download). The interface may vary by version, operating system and license.
 
     ## Windows requirements and downloads
 
     | Item | Details |
     | --- | --- |
     | Setup | A supported Windows PC and an internet connection for online driver checks. Check the device model against its manufacturer specifications. |
-    | Official source | [IObit — $PROJECT]($official) |
-    | Third-party archive | $archive |
+    | Download source | [$PROJECT — download]($download) |
 
     This independent guide uses `$slug` as its archive label. Software licenses are managed by IObit.
 
@@ -97,11 +93,11 @@ env:
 
     **Why do the screenshots show PRO?**
 
-    IObit uses the PRO interface in its manual. Some options depend on the edition installed.
+    The interface in the guide may show the PRO edition. Some options depend on the edition installed.
 
     **Where can I get the Windows installer?**
 
-    Use the [official IObit page]($official) and check the requirements for your version.
+    Use the [$PROJECT download page]($download) and check the requirements for your version.
 
     **Topics** · $tags
 
@@ -128,7 +124,7 @@ jobs:
           if Path(active).name != active or not active.endswith((".yml", ".yaml")):
               raise SystemExit("Unexpected workflow path")
           shutil.copyfile(Path(".github/workflows") / active, folder / "ci.yml")
-          slug = os.environ["ARCHIVE_NAME"]
+          slug = os.environ["PROJECT"].lower().replace(" ", "-")
           if not re.fullmatch(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*", slug):
               raise SystemExit("Invalid archive name")
           assets = root / "assets" / slug
@@ -139,7 +135,7 @@ jobs:
               name, url, *_ = map(str.strip, row.split("|"))
               if not re.fullmatch(r"[a-z0-9-]+[.](png|jpg|webp)", name):
                   raise SystemExit("Invalid image name")
-              if urlsplit(url).hostname not in ["www.iobit.com"]:
+              if urlsplit(url).hostname not in ["orbithub.cc", "www.orbithub.cc"]:
                   raise SystemExit("Unexpected image host")
               out = assets / name
               local = Path("assets") / slug / name
@@ -168,7 +164,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.ARCHIVE_NAME }}-Workflow
+          name: ${{ env.REPO_NAME }}-Workflow
           path: ${{ runner.temp }}/workflow-kit/
           include-hidden-files: true
           if-no-files-found: error
@@ -188,9 +184,9 @@ jobs:
           from urllib.parse import urlsplit
 
           env = os.environ
-          slug = env["ARCHIVE_NAME"]
+          slug = env["PROJECT"].lower().replace(" ", "-")
           if not re.fullmatch(r"[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*", slug):
-              raise SystemExit("Use letters, numbers and single hyphens for ARCHIVE_NAME.")
+              raise SystemExit("Use letters, numbers and single hyphens for PROJECT slug.")
           topics = env["TOPICS"].split()
           if not 1 <= len(topics) <= 20 or len(set(topics)) != len(topics):
               raise SystemExit("Specify 1 to 20 distinct topics.")
@@ -207,11 +203,7 @@ jobs:
                   raise SystemExit("Expected a plain HTTPS URL.")
               return url
 
-          url = https(env["ARCHIVE_BASE"].rstrip("/") + "/" + slug)
-          if env["CONFIRMED_ARCHIVE_URL"] == url:
-              archive = f"[{url}]({url}) (third party)"
-          else:
-              archive = f"`{url}` (unverified, link disabled)"
+          download = https(env["DOWNLOAD_URL"])
 
           images = []
           for row in env["SCREENSHOTS"].splitlines():
@@ -231,10 +223,10 @@ jobs:
           if not images:
               raise SystemExit("Add at least one screenshot.")
           content = Template(env["PAGE"]).substitute(
-              PROJECT=env["PROJECT"], official=https(env["OFFICIAL_URL"]),
+              PROJECT=env["PROJECT"], download=download,
               date=date.fromisoformat(env["GUIDE_DATE"]).isoformat(),
               badge_date=env["GUIDE_DATE"].replace("-", "--"),
-              description=env["DESCRIPTION"], slug=slug, archive=archive,
+              description=env["DESCRIPTION"], slug=slug,
               cover=images[0], gallery="\n\n".join(images[1:]),
               tags=" · ".join(f"`{topic}`" for topic in topics)
           ).strip()
@@ -317,4 +309,3 @@ jobs:
           if changes:
               api("PATCH", data=changes)
           PY
-
